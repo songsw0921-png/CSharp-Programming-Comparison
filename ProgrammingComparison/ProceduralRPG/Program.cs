@@ -62,7 +62,6 @@ class Program
 
     static int Attack(int targetHP, int damage)
     {
-        // 공격 처리
         targetHP -= damage;
         if(targetHP < 0)
         {
@@ -73,7 +72,6 @@ class Program
 
     static int Defend(int damage)
     {
-        // 받는 피해량 감소 처리
         damage = damage/2;
         
         return damage;
@@ -81,7 +79,6 @@ class Program
 
     static int Heal(int hp, int maxHP, int healAmount)
     {
-        // 체력 회복 처리
         hp += healAmount;
         if(hp > maxHP)
         {
@@ -92,20 +89,17 @@ class Program
 
     static void ShowStatus(int playerHP, int monsterHP)
     {
-        // 현재 체력 출력
         Console.WriteLine($"플레이어 체력: {playerHP}");
         Console.WriteLine($"몬스터 체력: {monsterHP}");
     }
 
     static void ShowMenu()
     {
-        // 공격, 방어, 회복 선택지 출력
         Console.WriteLine("1. 공격\n2. 방어\n3. 회복");
     }
 
     static bool CheckBattle(int playerHP, int monsterHP)
     {
-        // 전투 종료 여부 확인
         if(playerHP == 0 || monsterHP == 0)
         {
             return true;
