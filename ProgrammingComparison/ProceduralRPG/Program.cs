@@ -2,8 +2,15 @@ using System;
 
 class Program
 {
-    static void Main()
+    static void Main(string[] args)
     {
+        Random random = new Random();
+        if(args.Length > 0 && int.TryParse(args[0], out int seed))
+        {
+            random = new Random(seed);
+        }
+
+        int failCount = 0;
         string playerJob;
         int playerMaxHP;
         int playerDamage;
@@ -100,7 +107,7 @@ class Program
             switch (choice)
             {
                 case "1":
-                    monsterHP = PlayerAttack(monsterHP, playerDamage, playerJob);
+                    monsterHP = PlayerAttack(monsterHP, playerDamage, playerJob, random, ref failCount);
                     break;
 
                 case "2":
@@ -147,25 +154,25 @@ class Program
         }
     }
 
-    static int PlayerAttack(int monsterHP, int playerDamage, string playerJob)
+    static int PlayerAttack(int monsterHP, int playerDamage, string playerJob, Random random, ref int failCount)
     {
         switch (playerJob)
         {
             case "전사":
                 Console.WriteLine("검으로 공격했습니다.");
-                monsterHP = Attack(monsterHP, playerDamage);
+                monsterHP = CriticalAttack(monsterHP, playerDamage, random, ref failCount);
                 break;
 
             case "마법사":
                 Console.WriteLine("화염구로 공격했습니다.");
-                monsterHP = Attack(monsterHP, playerDamage);
+                monsterHP = CriticalAttack(monsterHP, playerDamage, random, ref failCount);
                 break;
 
             case "궁수":
                 for (int i = 1; i <= 2; i++)
                 {
                     Console.WriteLine($"{i}번째 화살을 발사했습니다.");
-                    monsterHP = Attack(monsterHP, playerDamage);
+                    monsterHP = CriticalAttack(monsterHP, playerDamage, random, ref failCount);
                     if(monsterHP == 0)
                     {
                         break;
@@ -174,6 +181,31 @@ class Program
                 break;
         }
         return monsterHP;
+    }
+
+    static int CriticalAttack(int monsterHP, int damage, Random random, ref int failCount)
+    {
+        // 장기 평균 치명타 확률을 20%로 맞추기 위한 PRD 보정 상수
+        const double C = 0.05570404294978186;
+        double chance = (failCount + 1) * C;
+        if(chance > 1)
+        {
+            chance = 1;
+        }
+
+        if(random.NextDouble() < chance)
+        {
+            damage *= 2;
+            failCount = 0;
+            Console.WriteLine("치명타!");
+        }
+        else
+        {
+            failCount++;
+        }
+
+        Console.WriteLine($"몬스터에게 {damage}의 피해를 입혔습니다.");
+        return Attack(monsterHP, damage);
     }
 
     static int MonsterAttack(string monsterName, int monsterHP, int monsterMaxHP, int damage, int attackCount)
