@@ -39,15 +39,40 @@ abstract class Player : Character
 {
     public string Job { get; private set; }
 
-    public Player(string job, int maxHP, int damage)
+    private Random random;
+    private int failCount = 0;
+
+    public Player(string job, int maxHP, int damage, Random random)
         : base(maxHP, damage)
     {
         this.Job = job;
+        this.random = random;
     }
 
     public virtual void Attack(Character target)
     {
-        target.TakeDamage(Damage);
+        int damage = Damage;
+        // 장기 평균 치명타 확률을 20%로 맞추기 위한 PRD 보정 상수
+        const double C = 0.05570404294978186;
+        double chance = (failCount + 1) * C;
+        if(chance > 1)
+        {
+            chance = 1;
+        }
+
+        if(random.NextDouble() < chance)
+        {
+            damage *= 2;
+            failCount = 0;
+            Console.WriteLine("치명타!");
+        }
+        else
+        {
+            failCount++;
+        }
+
+        Console.WriteLine($"몬스터에게 {damage}의 피해를 입혔습니다.");
+        target.TakeDamage(damage);
     }
 
     public void Heal(int healAmount)
@@ -70,7 +95,7 @@ abstract class Player : Character
 
 class Warrior : Player
 {
-    public Warrior() : base("전사", 100, 15)
+    public Warrior(Random random) : base("전사", 100, 15, random)
     {
     }
 
@@ -83,7 +108,7 @@ class Warrior : Player
 
 class Mage : Player
 {
-    public Mage() : base("마법사", 80, 20)
+    public Mage(Random random) : base("마법사", 80, 20, random)
     {
     }
 
@@ -96,7 +121,7 @@ class Mage : Player
 
 class Archer : Player
 {
-    public Archer() : base("궁수", 90, 9)
+    public Archer(Random random) : base("궁수", 90, 9, random)
     {
     }
 
@@ -194,8 +219,14 @@ class Dragon : Monster
 
 class Program
 {
-    static void Main()
+    static void Main(string[] args)
     {
+        Random random = new Random();
+        if(args.Length > 0 && int.TryParse(args[0], out int seed))
+        {
+            random = new Random(seed);
+        }
+
         Player player;
         Monster monster;
 
@@ -209,15 +240,15 @@ class Program
             switch (jobChoice)
             {
                 case "1":
-                    player = new Warrior();
+                    player = new Warrior(random);
                     break;
 
                 case "2":
-                    player = new Mage();
+                    player = new Mage(random);
                     break;
 
                 case "3":
-                    player = new Archer();
+                    player = new Archer(random);
                     break;
 
                 case null:
