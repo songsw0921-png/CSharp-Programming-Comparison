@@ -20,6 +20,9 @@ class Program
         int monsterDamage;
         int monsterAttackCount = 0;
 
+        string statusName;
+        int statusTurn = 0;
+
         int healAmount = 20;
 
         while (true)
@@ -66,18 +69,21 @@ class Program
             {
                 case "1":
                     monsterName = "고블린";
+                    statusName = "중독";
                     monsterMaxHP = 80;
                     monsterDamage = 8;
                     break;
 
                 case "2":
                     monsterName = "오크";
+                    statusName = "약화";
                     monsterMaxHP = 100;
                     monsterDamage = 10;
                     break;
 
                 case "3":
                     monsterName = "드래곤";
+                    statusName = "화상";
                     monsterMaxHP = 120;
                     monsterDamage = 12;
                     break;
@@ -99,6 +105,14 @@ class Program
         {
             ShowStatus(playerJob, playerHP, playerMaxHP, monsterName, monsterHP, monsterMaxHP);
             Console.WriteLine($"몬스터의 다음 공격: {monsterAttackCount + 1}회차");
+            if(statusTurn > 0)
+            {
+                Console.WriteLine($"상태이상: {statusName} ({statusTurn}턴 남음)");
+            }
+            if((monsterAttackCount + 1) % 3 == 0)
+            {
+                Console.WriteLine($"이번 공격에 {statusName} 효과가 있습니다. 방어하면 막을 수 있습니다.");
+            }
             ShowMenu();
 
             string? choice = Console.ReadLine();
@@ -107,7 +121,12 @@ class Program
             switch (choice)
             {
                 case "1":
-                    monsterHP = PlayerAttack(monsterHP, playerDamage, playerJob, random, ref failCount);
+                    int attackDamage = playerDamage;
+                    if(statusTurn > 0 && statusName == "약화")
+                    {
+                        attackDamage = attackDamage * 2/3;
+                    }
+                    monsterHP = PlayerAttack(monsterHP, attackDamage, playerJob, random, ref failCount);
                     break;
 
                 case "2":
@@ -116,6 +135,11 @@ class Program
 
                 case "3":
                     playerHP = Heal(playerHP, playerMaxHP, healAmount);
+                    if(statusTurn > 0)
+                    {
+                        statusTurn = 0;
+                        Console.WriteLine($"{statusName} 상태가 해제되었습니다.");
+                    }
                     break;
 
                 case null:
@@ -131,6 +155,21 @@ class Program
                 break;
             }
 
+            // 이전에 걸린 상태이상만 처리한다.
+            if(statusTurn > 0)
+            {
+                playerHP = ApplyStatus(playerHP, statusName);
+                statusTurn--;
+                if(playerHP == 0)
+                {
+                    break;
+                }
+                if(statusTurn == 0)
+                {
+                    Console.WriteLine($"{statusName} 상태가 해제되었습니다.");
+                }
+            }
+
             monsterAttackCount++;
             int receivedDamage = MonsterAttack(monsterName, monsterHP, monsterMaxHP, monsterDamage, monsterAttackCount);
             if(isDefending)
@@ -140,6 +179,19 @@ class Program
 
             Console.WriteLine($"플레이어가 {receivedDamage}의 피해를 받았습니다.");
             playerHP = Attack(playerHP, receivedDamage);
+
+            if(playerHP > 0 && monsterAttackCount % 3 == 0)
+            {
+                if(isDefending)
+                {
+                    Console.WriteLine($"{statusName} 효과를 막았습니다.");
+                }
+                else
+                {
+                    statusTurn = GetStatusTurn(statusName);
+                    Console.WriteLine($"{statusName} 상태가 되었습니다. ({statusTurn}턴)");
+                }
+            }
         }
 
         ShowStatus(playerJob, playerHP, playerMaxHP, monsterName, monsterHP, monsterMaxHP);
@@ -243,6 +295,35 @@ class Program
         return damage;
     }
 
+    static int GetStatusTurn(string statusName)
+    {
+        if(statusName == "중독")
+        {
+            return 3;
+        }
+        return 2;
+    }
+
+    static int ApplyStatus(int playerHP, string statusName)
+    {
+        int damage = 0;
+        if(statusName == "중독")
+        {
+            damage = 3;
+        }
+        else if(statusName == "화상")
+        {
+            damage = 6;
+        }
+
+        if(damage > 0)
+        {
+            Console.WriteLine($"{statusName} 피해: {damage}");
+            playerHP = Attack(playerHP, damage);
+        }
+        return playerHP;
+    }
+
     static int Attack(int targetHP, int damage)
     {
         targetHP -= damage;
@@ -279,7 +360,10 @@ class Program
     static void ShowMonsterMenu()
     {
         Console.WriteLine("상대할 몬스터를 선택하세요.");
-        Console.WriteLine("1. 고블린 (단검)\n2. 오크 (체력이 절반 이하일 때 분노)\n3. 드래곤 (3회마다 화염 공격)");
+        Console.WriteLine("몬스터는 3번째 공격마다 상태이상을 부여합니다.");
+        Console.WriteLine("1. 고블린 (단검, 중독 3턴 동안 매 턴 피해 3)");
+        Console.WriteLine("2. 오크 (체력이 절반 이하일 때 분노, 약화 2턴 동안 공격력 2/3)");
+        Console.WriteLine("3. 드래곤 (3회마다 화염 공격, 화상 2턴 동안 매 턴 피해 6)");
     }
 
     static void ShowStatus(string playerJob, int playerHP, int playerMaxHP, string monsterName, int monsterHP, int monsterMaxHP)
@@ -291,7 +375,7 @@ class Program
 
     static void ShowMenu()
     {
-        Console.WriteLine("1. 공격\n2. 방어\n3. 회복");
+        Console.WriteLine("1. 공격\n2. 방어 (피해 절반, 새 상태이상 방지)\n3. 회복 (체력 +20, 현재 상태이상 해제)");
     }
 
     static bool CheckBattle(int playerHP, int monsterHP)
