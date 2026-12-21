@@ -35,12 +35,54 @@ class Character
     }
 }
 
+class StatusEffect
+{
+    public string Name { get; private set; }
+    public int Duration { get; private set; }
+    public int Damage { get; private set; }
+
+    public StatusEffect(string name, int duration, int damage)
+    {
+        this.Name = name;
+        this.Duration = duration;
+        this.Damage = damage;
+    }
+
+    public virtual int GetAttackDamage(int damage)
+    {
+        return damage;
+    }
+
+    public void Apply(Player player)
+    {
+        if(Damage > 0)
+        {
+            Console.WriteLine($"{Name} 피해: {Damage}");
+            player.TakeDamage(Damage);
+        }
+    }
+}
+
+class Weakness : StatusEffect
+{
+    public Weakness() : base("약화", 2, 0)
+    {
+    }
+
+    public override int GetAttackDamage(int damage)
+    {
+        return damage * 2/3;
+    }
+}
+
 abstract class Player : Character
 {
     public string Job { get; private set; }
 
     private Random random;
     private int failCount = 0;
+    private StatusEffect? status;
+    private int statusTurn = 0;
 
     public Player(string job, int maxHP, int damage, Random random)
         : base(maxHP, damage)
@@ -52,6 +94,11 @@ abstract class Player : Character
     public virtual void Attack(Character target)
     {
         int damage = Damage;
+        if(status != null)
+        {
+            damage = status.GetAttackDamage(damage);
+        }
+
         // 장기 평균 치명타 확률을 20%로 맞추기 위한 PRD 보정 상수
         const double C = 0.05570404294978186;
         double chance = (failCount + 1) * C;
@@ -75,6 +122,46 @@ abstract class Player : Character
         target.TakeDamage(damage);
     }
 
+    public void SetStatus(StatusEffect effect)
+    {
+        status = effect;
+        statusTurn = effect.Duration;
+        Console.WriteLine($"{status.Name} 상태가 되었습니다. ({statusTurn}턴)");
+    }
+
+    public void ShowStatusEffect()
+    {
+        if(status != null)
+        {
+            Console.WriteLine($"상태이상: {status.Name} ({statusTurn}턴 남음)");
+        }
+    }
+
+    public void ApplyStatus()
+    {
+        if(status == null)
+        {
+            return;
+        }
+
+        status.Apply(this);
+        statusTurn--;
+        if(statusTurn == 0 && !IsDead())
+        {
+            ClearStatus();
+        }
+    }
+
+    private void ClearStatus()
+    {
+        if(status != null)
+        {
+            Console.WriteLine($"{status.Name} 상태가 해제되었습니다.");
+            status = null;
+            statusTurn = 0;
+        }
+    }
+
     public void Heal(int healAmount)
     {
         // 체력 회복 처리
@@ -83,6 +170,7 @@ abstract class Player : Character
         {
             HP = MaxHP;
         }
+        ClearStatus();
     }
 
     public int Defend(int damage)
@@ -144,10 +232,13 @@ abstract class Monster : Character
     public string Name { get; private set; }
     public int AttackCount { get; private set; }
 
-    public Monster(string name, int maxHP, int damage)
+    public StatusEffect Effect { get; private set; }
+
+    public Monster(string name, int maxHP, int damage, StatusEffect effect)
         : base(maxHP, damage)
     {
         this.Name = name;
+        this.Effect = effect;
     }
 
     public void Attack(Player player, bool isDefending)
@@ -161,6 +252,18 @@ abstract class Monster : Character
 
         Console.WriteLine($"플레이어가 {receivedDamage}의 피해를 받았습니다.");
         player.TakeDamage(receivedDamage);
+
+        if(!player.IsDead() && AttackCount % 3 == 0)
+        {
+            if(isDefending)
+            {
+                Console.WriteLine($"{Effect.Name} 효과를 막았습니다.");
+            }
+            else
+            {
+                player.SetStatus(Effect);
+            }
+        }
     }
 
     protected abstract int GetAttackDamage();
@@ -168,7 +271,7 @@ abstract class Monster : Character
 
 class Goblin : Monster
 {
-    public Goblin() : base("고블린", 80, 8)
+    public Goblin() : base("고블린", 80, 8, new StatusEffect("중독", 3, 3))
     {
     }
 
@@ -181,7 +284,7 @@ class Goblin : Monster
 
 class Orc : Monster
 {
-    public Orc() : base("오크", 100, 10)
+    public Orc() : base("오크", 100, 10, new Weakness())
     {
     }
 
@@ -200,7 +303,7 @@ class Orc : Monster
 
 class Dragon : Monster
 {
-    public Dragon() : base("드래곤", 120, 12)
+    public Dragon() : base("드래곤", 120, 12, new StatusEffect("화상", 2, 6))
     {
     }
 
@@ -294,6 +397,11 @@ class Program
         {
             ShowStatus(player, monster);
             Console.WriteLine($"몬스터의 다음 공격: {monster.AttackCount + 1}회차");
+            player.ShowStatusEffect();
+            if((monster.AttackCount + 1) % 3 == 0)
+            {
+                Console.WriteLine($"이번 공격에 {monster.Effect.Name} 효과가 있습니다. 방어하면 막을 수 있습니다.");
+            }
             ShowMenu();
 
             string? choice = Console.ReadLine();
@@ -326,6 +434,12 @@ class Program
                 break;
             }
 
+            player.ApplyStatus();
+            if(player.IsDead())
+            {
+                break;
+            }
+
             monster.Attack(player, isDefending);
         }
 
@@ -350,7 +464,10 @@ class Program
     static void ShowMonsterMenu()
     {
         Console.WriteLine("상대할 몬스터를 선택하세요.");
-        Console.WriteLine("1. 고블린 (단검)\n2. 오크 (체력이 절반 이하일 때 분노)\n3. 드래곤 (3회마다 화염 공격)");
+        Console.WriteLine("몬스터는 3번째 공격마다 상태이상을 부여합니다.");
+        Console.WriteLine("1. 고블린 (단검, 중독 3턴 동안 매 턴 피해 3)");
+        Console.WriteLine("2. 오크 (체력이 절반 이하일 때 분노, 약화 2턴 동안 공격력 2/3)");
+        Console.WriteLine("3. 드래곤 (3회마다 화염 공격, 화상 2턴 동안 매 턴 피해 6)");
     }
 
     static void ShowStatus(Player player, Monster monster)
@@ -362,6 +479,6 @@ class Program
 
     static void ShowMenu()
     {
-        Console.WriteLine("1. 공격\n2. 방어\n3. 회복");
+        Console.WriteLine("1. 공격\n2. 방어 (피해 절반, 새 상태이상 방지)\n3. 회복 (체력 +20, 현재 상태이상 해제)");
     }
 }
