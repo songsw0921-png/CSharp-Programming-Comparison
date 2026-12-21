@@ -1,0 +1,19 @@
+{
+    "version": "2.0.0",
+    "tasks": [
+        {
+            "label": "절차적 RPG 실행",
+            "type": "process",
+            "command": "dotnet",
+            "args": ["run", "--project", "ProgrammingComparison/ProceduralRPG"],
+            "problemMatcher": "$msCompile"
+        },
+        {
+            "label": "객체지향 RPG 실행",
+            "type": "process",
+            "command": "dotnet",
+            "args": ["run", "--project", "ProgrammingComparison/ObjectOrientedRPG"],
+            "problemMatcher": "$msCompile"
+        }
+    ]
+}
