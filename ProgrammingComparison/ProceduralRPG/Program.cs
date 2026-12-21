@@ -247,7 +247,7 @@ class Program
     static void ShowMonsterMenu()
     {
         Console.WriteLine("상대할 몬스터를 선택하세요.");
-        Console.WriteLine("1. 고블린 (단검)\\n2. 오크 (체력이 절반 이하일 때 분노)\\n3. 드래곤 (3회마다 화염 공격)");
+        Console.WriteLine("1. 고블린 (단검)\n2. 오크 (체력이 절반 이하일 때 분노)\n3. 드래곤 (3회마다 화염 공격)");
     }
 
     static void ShowStatus(string playerJob, int playerHP, int playerMaxHP, string monsterName, int monsterHP, int monsterMaxHP)
