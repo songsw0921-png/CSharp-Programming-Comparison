@@ -8,8 +8,10 @@ class Program
         int playerMaxHP;
         int playerDamage;
 
-        int monsterHP = 100;
-        int monsterDamage = 10;
+        string monsterName;
+        int monsterMaxHP;
+        int monsterDamage;
+        int monsterAttackCount = 0;
 
         int healAmount = 20;
 
@@ -48,15 +50,52 @@ class Program
             break;
         }
 
+        while (true)
+        {
+            ShowMonsterMenu();
+            string? monsterChoice = Console.ReadLine();
+
+            switch (monsterChoice)
+            {
+                case "1":
+                    monsterName = "고블린";
+                    monsterMaxHP = 80;
+                    monsterDamage = 8;
+                    break;
+
+                case "2":
+                    monsterName = "오크";
+                    monsterMaxHP = 100;
+                    monsterDamage = 10;
+                    break;
+
+                case "3":
+                    monsterName = "드래곤";
+                    monsterMaxHP = 120;
+                    monsterDamage = 12;
+                    break;
+
+                case null:
+                    return;
+
+                default:
+                    Console.WriteLine("잘못된 입력입니다.");
+                    continue;
+            }
+            break;
+        }
+
         int playerHP = playerMaxHP;
+        int monsterHP = monsterMaxHP;
 
         while (CheckBattle(playerHP, monsterHP) == false)
         {
-            ShowStatus(playerJob, playerHP, playerMaxHP, monsterHP);
+            ShowStatus(playerJob, playerHP, playerMaxHP, monsterName, monsterHP, monsterMaxHP);
+            Console.WriteLine($"몬스터의 다음 공격: {monsterAttackCount + 1}회차");
             ShowMenu();
 
             string? choice = Console.ReadLine();
-            int receivedDamage = monsterDamage;
+            bool isDefending = false;
 
             switch (choice)
             {
@@ -65,7 +104,7 @@ class Program
                     break;
 
                 case "2":
-                    receivedDamage = Defend(monsterDamage);
+                    isDefending = true;
                     break;
 
                 case "3":
@@ -85,10 +124,18 @@ class Program
                 break;
             }
 
+            monsterAttackCount++;
+            int receivedDamage = MonsterAttack(monsterName, monsterHP, monsterMaxHP, monsterDamage, monsterAttackCount);
+            if(isDefending)
+            {
+                receivedDamage = Defend(receivedDamage);
+            }
+
+            Console.WriteLine($"플레이어가 {receivedDamage}의 피해를 받았습니다.");
             playerHP = Attack(playerHP, receivedDamage);
         }
 
-        ShowStatus(playerJob, playerHP, playerMaxHP, monsterHP);
+        ShowStatus(playerJob, playerHP, playerMaxHP, monsterName, monsterHP, monsterMaxHP);
 
         if (monsterHP == 0)
         {
@@ -113,6 +160,7 @@ class Program
                 Console.WriteLine("화염구로 공격했습니다.");
                 monsterHP = Attack(monsterHP, playerDamage);
                 break;
+
             case "궁수":
                 for (int i = 1; i <= 2; i++)
                 {
@@ -126,6 +174,41 @@ class Program
                 break;
         }
         return monsterHP;
+    }
+
+    static int MonsterAttack(string monsterName, int monsterHP, int monsterMaxHP, int damage, int attackCount)
+    {
+        switch (monsterName)
+        {
+            case "고블린":
+                Console.WriteLine("고블린이 단검으로 공격했습니다.");
+                break;
+
+            case "오크":
+                if(monsterHP <= monsterMaxHP/2)
+                {
+                    damage += 4;
+                    Console.WriteLine("오크가 분노하여 도끼를 휘둘렀습니다.");
+                }
+                else
+                {
+                    Console.WriteLine("오크가 도끼로 공격했습니다.");
+                }
+                break;
+
+            case "드래곤":
+                if(attackCount % 3 == 0)
+                {
+                    damage += 8;
+                    Console.WriteLine("드래곤이 불을 뿜었습니다.");
+                }
+                else
+                {
+                    Console.WriteLine("드래곤이 발톱으로 공격했습니다.");
+                }
+                break;
+        }
+        return damage;
     }
 
     static int Attack(int targetHP, int damage)
@@ -161,11 +244,17 @@ class Program
         Console.WriteLine("1. 전사 (검)\n2. 마법사 (화염구)\n3. 궁수 (화살 2발)");
     }
 
-    static void ShowStatus(string playerJob, int playerHP, int playerMaxHP, int monsterHP)
+    static void ShowMonsterMenu()
+    {
+        Console.WriteLine("상대할 몬스터를 선택하세요.");
+        Console.WriteLine("1. 고블린 (단검)\\n2. 오크 (체력이 절반 이하일 때 분노)\\n3. 드래곤 (3회마다 화염 공격)");
+    }
+
+    static void ShowStatus(string playerJob, int playerHP, int playerMaxHP, string monsterName, int monsterHP, int monsterMaxHP)
     {
         Console.WriteLine($"직업: {playerJob}");
         Console.WriteLine($"플레이어 체력: {playerHP}/{playerMaxHP}");
-        Console.WriteLine($"몬스터 체력: {monsterHP}");
+        Console.WriteLine($"몬스터 체력: {monsterHP}/{monsterMaxHP} ({monsterName})");
     }
 
     static void ShowMenu()
