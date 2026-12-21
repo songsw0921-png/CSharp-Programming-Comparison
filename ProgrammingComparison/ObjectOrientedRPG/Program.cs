@@ -14,14 +14,9 @@ class Character
         this.HP = maxHP;
     }
 
-    public void Attack(Character target)
+    public virtual void Attack(Character target)
     {
-        // 상대 객체 공격
-        target.HP -= Damage;
-        if(target.HP < 0)
-        {
-            target.HP = 0;
-        }
+        target.TakeDamage(Damage);
     }
 
     public void TakeDamage(int damage)
@@ -45,11 +40,14 @@ class Character
     }
 }
 
-class Player : Character
+abstract class Player : Character
 {
-    public Player(int maxHP, int damage)
+    public string Job { get; private set; }
+
+    public Player(string job, int maxHP, int damage)
         : base(maxHP, damage)
     {
+        this.Job = job;
     }
 
     public void Heal(int healAmount)
@@ -70,6 +68,52 @@ class Player : Character
     }
 }
 
+class Warrior : Player
+{
+    public Warrior() : base("전사", 100, 15)
+    {
+    }
+
+    public override void Attack(Character target)
+    {
+        Console.WriteLine("검으로 공격했습니다.");
+        base.Attack(target);
+    }
+}
+
+class Mage : Player
+{
+    public Mage() : base("마법사", 80, 20)
+    {
+    }
+
+    public override void Attack(Character target)
+    {
+        Console.WriteLine("화염구로 공격했습니다.");
+        base.Attack(target);
+    }
+}
+
+class Archer : Player
+{
+    public Archer() : base("궁수", 90, 9)
+    {
+    }
+
+    public override void Attack(Character target)
+    {
+        for (int i = 1; i <= 2; i++)
+        {
+            Console.WriteLine($"{i}번째 화살을 발사했습니다.");
+            base.Attack(target);
+            if(target.IsDead())
+            {
+                break;
+            }
+        }
+    }
+}
+
 class Monster : Character
 {
     public Monster(int maxHP, int damage)
@@ -82,10 +126,39 @@ class Program
 {
     static void Main()
     {
-        Player player = new Player(100,15);
+        Player player;
         Monster monster = new Monster(100,10);
 
         int healAmount = 20;
+
+        while (true)
+        {
+            ShowJobMenu();
+            string? jobChoice = Console.ReadLine();
+
+            switch (jobChoice)
+            {
+                case "1":
+                    player = new Warrior();
+                    break;
+
+                case "2":
+                    player = new Mage();
+                    break;
+
+                case "3":
+                    player = new Archer();
+                    break;
+
+                case null:
+                    return;
+
+                default:
+                    Console.WriteLine("잘못된 입력입니다.");
+                    continue;
+            }
+            break;
+        }
 
         while (!player.IsDead() && !monster.IsDead())
         {
@@ -108,6 +181,9 @@ class Program
                 case "3":
                     player.Heal(healAmount);
                     break;
+
+                case null:
+                    return;
 
                 default:
                     Console.WriteLine("잘못된 입력입니다.");
@@ -134,9 +210,16 @@ class Program
         }
     }
 
+    static void ShowJobMenu()
+    {
+        Console.WriteLine("직업을 선택하세요.");
+        Console.WriteLine("1. 전사 (검)\n2. 마법사 (화염구)\n3. 궁수 (화살 2발)");
+    }
+
     static void ShowStatus(Player player, Monster monster)
     {
-        Console.WriteLine($"플레이어 체력: {player.HP}");
+        Console.WriteLine($"직업: {player.Job}");
+        Console.WriteLine($"플레이어 체력: {player.HP}/{player.MaxHP}");
         Console.WriteLine($"몬스터 체력: {monster.HP}");
     }
 
